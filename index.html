@@ -1,0 +1,1526 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Breaker v2</title>
+  <style>
+    :root{
+      --bg:#f7f7fb; --card:#ffffff; --txt:#1f2430; --muted:#6b7280;
+      --line:#e5e7eb; --accent:#2563eb; --ok:#16a34a; --bad:#dc2626; --warn:#d97706;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      background:var(--bg); color:var(--txt);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:16px;}
+    .topbar{
+      display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+      margin-bottom:12px;
+    }
+    .title{
+      background:var(--card); border:1px solid var(--line); border-radius:16px;
+      padding:12px 16px; box-shadow:0 4px 14px rgba(0,0,0,.03);
+    }
+    .title h1{margin:0; font-size:1.15rem}
+    .title p{margin:.3rem 0 0; color:var(--muted); font-size:.9rem}
+    .controls{
+      background:var(--card); border:1px solid var(--line); border-radius:16px;
+      padding:10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      box-shadow:0 4px 14px rgba(0,0,0,.03);
+    }
+    label{font-size:.9rem}
+    select, button, input[type="number"], input[type="text"]{
+      border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:.95rem;
+      background:#fff;
+    }
+    button{
+      cursor:pointer; border-color:#dbe3ff;
+    }
+    button.primary{
+      background:var(--accent); color:white; border-color:var(--accent);
+    }
+    button.ghost{
+      background:#fff;
+    }
+    .grid{
+      display:grid; grid-template-columns: 1.2fr .8fr; gap:12px;
+    }
+    @media (max-width: 900px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px;
+      box-shadow:0 4px 14px rgba(0,0,0,.03);
+    }
+    .scenario{
+      line-height:1.7; white-space:pre-line;
+    }
+    .meta{
+      margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;
+    }
+    .pill{
+      border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:.82rem;
+      background:#fafafa;
+    }
+    .qblock h3{
+      margin:.2rem 0 .7rem; font-size:1rem;
+    }
+    .opt-list{display:grid; gap:8px; margin-bottom:12px}
+    .opt{
+      border:1px solid var(--line); border-radius:12px; padding:8px 10px; background:#fff;
+    }
+    .opt label{display:flex; gap:8px; align-items:flex-start}
+    .divider{height:1px; background:var(--line); margin:10px 0}
+    .mini-title{font-weight:700; font-size:.95rem; margin-bottom:6px}
+    .rating-grid{
+      display:grid; gap:10px;
+    }
+    .rating-row{
+      border:1px solid var(--line); border-radius:12px; padding:10px; background:#fff;
+    }
+    .rating-row .row-title{font-weight:600; margin-bottom:8px}
+    .choices{
+      display:flex; gap:8px; flex-wrap:wrap;
+    }
+    .choices label{
+      border:1px solid var(--line); border-radius:999px; padding:5px 10px;
+      background:#fafafa; cursor:pointer;
+    }
+    .choices input{margin-left:4px}
+    .actions{
+      display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;
+    }
+    .feedback{
+      margin-top:10px; display:grid; gap:10px;
+    }
+    .fb-item{
+      border:1px solid var(--line); border-radius:12px; padding:10px; background:#fff;
+    }
+    .ok{color:var(--ok); font-weight:700}
+    .bad{color:var(--bad); font-weight:700}
+    .muted{color:var(--muted)}
+    .lecturer-panel{
+      margin-top:12px;
+      border:1px dashed #c7d2fe; background:#f8faff;
+      border-radius:14px; padding:12px;
+      display:none;
+    }
+    .lecturer-panel.show{display:block}
+    .lecturer-grid{
+      display:grid; grid-template-columns:1fr 1fr; gap:10px;
+    }
+    @media (max-width:900px){ .lecturer-grid{grid-template-columns:1fr} }
+    .codebox{
+      white-space:pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:.82rem; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px;
+      max-height:260px; overflow:auto;
+    }
+    details summary{cursor:pointer; font-weight:600}
+    .note{
+      font-size:.85rem; color:var(--muted); line-height:1.5;
+    }
+    .footer{
+      margin-top:12px; color:var(--muted); font-size:.85rem;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="title">
+      <h1>Research Breaker v2 — תרגול סוגי מחקר ותוקף</h1>
+      <p>מחולל תרחישים מבוסס-רכיבים + כללי התאמה (לא גנרטיבי חופשי)</p>
+    </div>
+
+    <div class="controls">
+      <label>רמת קושי:
+        <select id="difficulty">
+          <option value="easy">קל</option>
+          <option value="medium" selected>בינוני</option>
+          <option value="hard">קשה</option>
+        </select>
+      </label>
+
+      <label>Seed (אופציונלי):
+        <input id="seedInput" type="text" placeholder="למשל 123 או niv-test" />
+      </label>
+
+      <button id="newBtn" class="primary">מחקר חדש</button>
+      <button id="swapBtn" class="ghost">החלף מחקר</button>
+      <button id="resetBtn" class="ghost">איפוס תשובות</button>
+
+      <label style="display:flex;align-items:center;gap:6px;margin-inline-start:6px;">
+        <input id="lecturerMode" type="checkbox" />
+        מצב מרצה
+      </label>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="mini-title">תיאור מחקר</div>
+      <div id="scenarioText" class="scenario">לחצי על "מחקר חדש" כדי להתחיל.</div>
+      <div id="scenarioMeta" class="meta"></div>
+
+      <div class="lecturer-panel" id="lecturerPanel">
+        <div class="mini-title">מצב מרצה (בדיקה/וולידציה)</div>
+        <div class="note">
+          כאן מוצגים הרכיבים שהורכבו, אילו כללי חסימה הופעלו, ומפתח התשובות עם הסברים.
+          אפשר לייצא JSON של התרחיש כדי לבדוק ידנית/לבנות מאגר מאושר.
+        </div>
+
+        <div class="actions" style="margin-top:10px;">
+          <button id="exportScenarioBtn" class="ghost">ייצוא JSON של התרחיש</button>
+          <button id="copyAnswersBtn" class="ghost">העתקת מפתח תשובות</button>
+        </div>
+
+        <div class="lecturer-grid" style="margin-top:10px;">
+          <div>
+            <details open>
+              <summary>רכיבים שנדגמו</summary>
+              <div id="componentsBox" class="codebox"></div>
+            </details>
+          </div>
+          <div>
+            <details open>
+              <summary>כללי התאמה/חסימה שהופעלו</summary>
+              <div id="constraintsBox" class="codebox"></div>
+            </details>
+          </div>
+          <div>
+            <details open>
+              <summary>מפתח תשובות</summary>
+              <div id="answerKeyBox" class="codebox"></div>
+            </details>
+          </div>
+          <div>
+            <details>
+              <summary>מאגר רכיבים (בגרסה זו)</summary>
+              <div id="catalogBox" class="codebox"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        הערה: הכלי נועד לתרגול. במצב מרצה ניתן לבדוק, לשנות ידנית, ולהרחיב רכיבים/כללים.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="qblock">
+        <h3>שלב 1 — איזה סוג מחקר זה?</h3>
+        <div id="typeOptions" class="opt-list"></div>
+
+        <div class="divider"></div>
+
+        <h3>שלב 2 — דרגו את איכות המסקנות (לא בינארי)</h3>
+        <div class="note" style="margin-bottom:8px;">
+          בהתאם לרוח הקורס: תוקף אינו "תקין/לא תקין" בלבד אלא תכונה רציפה. לכן הדירוג הוא
+          נמוך / בינוני / גבוה / אין מספיק מידע.
+        </div>
+        <div id="ratings" class="rating-grid"></div>
+
+        <div class="actions">
+          <button id="checkBtn" class="primary">בדיקת תשובות</button>
+          <button id="showAnswersBtn" class="ghost">הצג תשובות והסברים</button>
+        </div>
+
+        <div id="feedback" class="feedback"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ===========================
+   Research Breaker v2
+   מבוסס רכיבים + constraints
+   =========================== */
+
+// ---------- PRNG (seedable) ----------
+function xmur3(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return function() {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^= h >>> 16) >>> 0;
+  };
+}
+function mulberry32(a) {
+  return function() {
+    let t = (a += 0x6D2B79F5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeRng(seedText){
+  const seed = seedText && seedText.trim()
+    ? seedText.trim()
+    : String(Date.now() + Math.random());
+  const seedFn = xmur3(seed);
+  return { rand: mulberry32(seedFn()), seed };
+}
+function pick(rand, arr){
+  return arr[Math.floor(rand() * arr.length)];
+}
+function maybe(rand, p=0.5){
+  return rand() < p;
+}
+function weightedPick(rand, items){
+  const total = items.reduce((s, i) => s + i.w, 0);
+  let r = rand() * total;
+  for (const item of items){
+    if ((r -= item.w) <= 0) return item.v;
+  }
+  return items[items.length - 1].v;
+}
+function deepClone(obj){
+  return JSON.parse(JSON.stringify(obj));
+}
+
+// ---------- Catalog (רכיבים) ----------
+const CATALOG = {
+  general: {
+    topics: [
+      "השפעת שיטת לימוד חדשה על הישגים",
+      "השפעת שינה מקוצרת על ביצועים קוגניטיביים",
+      "השפעת סטרס על קבלת החלטות",
+      "השפעת שימוש בטלפון בזמן למידה על ריכוז",
+      "יעילות התערבות להפחתת חרדה",
+      "השפעת רפורמה/חוק חדש על התנהגות אוכלוסייה"
+    ],
+    populations: [
+      "סטודנטים שנה א׳",
+      "תלמידי תיכון",
+      "מבוגרים מהקהילה",
+      "מטופלים במרפאה",
+      "ילדים בכיתות א׳-ב׳"
+    ],
+    settings: ["מעבדה", "כיתה", "קליניקה", "שדה", "נתונים מנהליים"],
+    sampleSizes: [
+      { n: 1, label: "N=1", sizeBand: "tiny" },
+      { n: 12, label: "N=12", sizeBand: "very_small" },
+      { n: 24, label: "N=24", sizeBand: "small" },
+      { n: 40, label: "N=40", sizeBand: "small" },
+      { n: 80, label: "N=80", sizeBand: "medium" },
+      { n: 120, label: "N=120", sizeBand: "large" },
+      { n: 200, label: "N=200", sizeBand: "large" },
+      { n: 350, label: "N=350", sizeBand: "very_large" }
+    ],
+    measureTypes: [
+      "דיווח עצמי",
+      "מדד ביצועי",
+      "מדד התנהגותי",
+      "מדד פיזיולוגי",
+      "שילוב של כמה מדדים"
+    ],
+    reliabilityInfo: ["טובה", "בינונית", "נמוכה", "לא דווח"],
+    preregistration: ["כן", "לא", "לא דווח"],
+    multTesting: ["נמוך", "בינוני", "גבוה"],
+    alphaCorrection: ["כן", "לא", "לא רלוונטי"],
+    testFit: ["כן", "לא", "לא דווח"],
+    powerPlan: ["כן", "לא", "לא דווח"],
+    pHackingRisk: ["אין אינדיקציה", "חשד", "חשד חזק"],
+    manipulationCheck: ["כן", "לא", "לא רלוונטי"],
+    blinding: ["עיוורון חלקי", "ללא עיוורון", "עיוורון כפול", "לא רלוונטי"]
+  },
+  types: {
+    experimental: {
+      label: "ניסוי",
+      subtypes: ["ניסוי בין-נבדקי", "ניסוי תוך-נבדקי", "ניסוי מעבדה מבוקר"],
+      randomAssignment: ["כן"],
+      manipulation: ["כן"],
+      controlGroup: ["כן", "כן", "לא"], // weighted by repetition
+      repeatedMeasures: ["אין", "לפני/אחרי בלבד", "מדידות חוזרות מרובות"]
+    },
+    quasi: {
+      label: "דמוי-ניסוי",
+      subtypes: ["סדרת זמן מתמשכת", "רגרסיה חסרת המשכיות", "קבוצות לא שקולות"],
+      randomAssignment: ["לא"],
+      manipulation: ["כן", "כן", "חלקית/אירוע טבעי"],
+      controlGroup: ["לא", "כן"],
+      repeatedMeasures: ["לפני/אחרי בלבד", "סדרת זמן מרובה"]
+    },
+    correlational: {
+      label: "מתאמי",
+      subtypes: ["חתך (cross-sectional)", "אורך (longitudinal)", "מתאמי על נתונים קיימים"],
+      randomAssignment: ["לא"],
+      manipulation: ["לא"],
+      controlGroup: ["לא רלוונטי"],
+      repeatedMeasures: ["אין", "מדידות חוזרות מרובות"]
+    },
+    singleSubject: {
+      label: "ניסוי לנבדק בודד",
+      subtypes: ["AB", "ABA", "ABAB", "Multiple baseline"],
+      randomAssignment: ["לא", "לא רלוונטי"],
+      manipulation: ["כן"],
+      controlGroup: ["לא", "לא רלוונטי"],
+      repeatedMeasures: ["מדידות חוזרות מרובות"]
+    }
+  }
+};
+
+// ---------- Incompatibility rules (לרישום+בדיקה) ----------
+const HARD_CONSTRAINTS = [
+  {
+    id: "CORR_NO_RANDOM_OR_MANIP",
+    text: "מחקר מתאמי לא יכול לכלול הקצאה אקראית או מניפולציה.",
+    check: s => !(s.mainType === "correlational" && (s.randomAssignment === "כן" || s.manipulation === "כן"))
+  },
+  {
+    id: "EXP_REQUIRES_RANDOM_AND_MANIP",
+    text: "ניסוי חייב מניפולציה + הקצאה אקראית.",
+    check: s => !(s.mainType === "experimental" && (s.randomAssignment !== "כן" || s.manipulation !== "כן"))
+  },
+  {
+    id: "RDD_NO_RANDOM",
+    text: "ברגרסיה חסרת המשכיות ההקצאה היא לפי cutoff ולא אקראית.",
+    check: s => !(s.mainType === "quasi" && s.subtype === "רגרסיה חסרת המשכיות" && s.randomAssignment === "כן")
+  },
+  {
+    id: "RDD_REQUIRES_CUTOFF",
+    text: "רגרסיה חסרת המשכיות דורשת cutoff מוגדר.",
+    check: s => !(s.mainType === "quasi" && s.subtype === "רגרסיה חסרת המשכיות" && !s.cutoffCriterion)
+  },
+  {
+    id: "TIME_SERIES_REQUIRES_REPEATED",
+    text: "סדרת זמן מתמשכת דורשת מדידות חוזרות מרובות.",
+    check: s => !(s.mainType === "quasi" && s.subtype === "סדרת זמן מתמשכת" && s.repeatedMeasures !== "סדרת זמן מרובה")
+  },
+  {
+    id: "SINGLE_SUBJECT_SAMPLE",
+    text: "Single-subject (AB/ABA/ABAB) לרוב עם N=1; Multiple baseline יכול לכלול כמה נבדקים.",
+    check: s => {
+      if (s.mainType !== "singleSubject") return true;
+      if (["AB", "ABA", "ABAB"].includes(s.subtype)) return s.sample.n === 1;
+      if (s.subtype === "Multiple baseline") return [1,3].includes(s.sample.n);
+      return true;
+    }
+  },
+  {
+    id: "N1_ONLY_SINGLE_SUBJECT",
+    text: "N=1 לא יוצג כניסוי קבוצות / מתאמי רגיל.",
+    check: s => !(s.sample.n === 1 && s.mainType !== "singleSubject")
+  },
+  {
+    id: "MANIP_CHECK_ONLY_IF_MANIP",
+    text: "בדיקת מניפולציה רלוונטית רק אם יש מניפולציה.",
+    check: s => !((s.manipulation === "לא" || s.manipulation === "חלקית/אירוע טבעי") && s.manipulationCheck === "כן")
+  },
+  {
+    id: "ALPHA_CORR_RELEVANCE",
+    text: "תיקון לריבוי השוואות לא רלוונטי כשאין ריבוי מבחנים משמעותי.",
+    check: s => !(s.multTesting === "נמוך" && s.alphaCorrection === "כן" && s.mainType === "correlational")
+  },
+  {
+    id: "BLINDING_REALISM",
+    text: "עיוורון כפול לא ריאלי בחלק מהתערבויות שדה/כיתה התנהגותיות.",
+    check: s => !(s.blinding === "עיוורון כפול" && ["כיתה","שדה"].includes(s.setting) && s.measureType === "מדד התנהגותי")
+  }
+];
+
+// ---------- UI labels ----------
+const TYPE_LABELS = {
+  experimental: "ניסוי",
+  quasi: "דמוי-ניסוי",
+  correlational: "מתאמי",
+  singleSubject: "ניסוי לנבדק בודד"
+};
+const VALIDITY_KEYS = [
+  { key:"statistical", label:"תוקף מסקנה סטטיסטית" },
+  { key:"internal", label:"תוקף פנימי" },
+  { key:"construct", label:"תוקף מבנה" },
+  { key:"external", label:"תוקף חיצוני" }
+];
+const SCALE = ["נמוך", "בינוני", "גבוה", "אין מספיק מידע"];
+
+// ---------- State ----------
+let currentScenario = null;
+
+// ---------- Generation ----------
+function generateScenario({difficulty="medium", seedText=""} = {}){
+  const { rand, seed } = makeRng(seedText);
+
+  // main type weights by difficulty
+  const mainType = weightedPick(rand, difficulty === "easy" ? [
+    {v:"experimental", w:3}, {v:"quasi", w:2}, {v:"correlational", w:2}, {v:"singleSubject", w:1}
+  ] : difficulty === "hard" ? [
+    {v:"experimental", w:2}, {v:"quasi", w:3}, {v:"correlational", w:2}, {v:"singleSubject", w:3}
+  ] : [
+    {v:"experimental", w:3}, {v:"quasi", w:3}, {v:"correlational", w:2}, {v:"singleSubject", w:2}
+  ]);
+
+  // Attempt until constraints pass
+  let attempts = 0;
+  let scenario;
+  let constraintLog = [];
+
+  while (attempts < 200){
+    attempts++;
+    const s = buildRawScenario(mainType, difficulty, rand, seed);
+
+    const failed = HARD_CONSTRAINTS.filter(rule => !rule.check(s));
+    if (failed.length === 0){
+      constraintLog.push(`ניסיון ${attempts}: תקין (עבר את כל כללי החסימה)`);
+      scenario = s;
+      break;
+    } else {
+      constraintLog.push(`ניסיון ${attempts}: נפסל → ${failed.map(f=>f.id).join(", ")}`);
+    }
+  }
+
+  if (!scenario){
+    // Fallback deterministic safe scenario
+    scenario = buildFallbackScenario(mainType, difficulty, seed);
+    constraintLog.push("Fallback הופעל: נבנה תרחיש בטוח ידנית.");
+  }
+
+  scenario.seed = seed;
+  scenario.constraintLog = constraintLog;
+
+  // derive answers
+  const answerKey = deriveAnswerKey(scenario);
+  scenario.answerKey = answerKey;
+
+  // options for stage 1 (always 4, shuffled)
+  const distractors = Object.keys(TYPE_LABELS).filter(t => t !== scenario.mainType);
+  const options = shuffleWithRand([scenario.mainType, ...distractors], rand).map(t => ({value:t, label:TYPE_LABELS[t]}));
+  scenario.typeQuestionOptions = options;
+
+  // generate narrative
+  scenario.narrative = buildNarrative(scenario, difficulty);
+
+  return scenario;
+}
+
+function buildRawScenario(mainType, difficulty, rand, seed){
+  const typeDef = CATALOG.types[mainType];
+
+  // base picks
+  const topic = pick(rand, CATALOG.general.topics);
+  const population = pick(rand, CATALOG.general.populations);
+
+  // setting logic
+  let setting;
+  if (mainType === "experimental") setting = weightedPick(rand, [{v:"מעבדה",w:3},{v:"כיתה",w:1},{v:"קליניקה",w:1}]);
+  else if (mainType === "quasi") setting = weightedPick(rand, [{v:"שדה",w:2},{v:"נתונים מנהליים",w:2},{v:"כיתה",w:1},{v:"קליניקה",w:1}]);
+  else if (mainType === "correlational") setting = weightedPick(rand, [{v:"שדה",w:2},{v:"נתונים מנהליים",w:2},{v:"מעבדה",w:1}]);
+  else setting = weightedPick(rand, [{v:"קליניקה",w:2},{v:"כיתה",w:2},{v:"שדה",w:1}]);
+
+  const subtype = pick(rand, typeDef.subtypes);
+
+  // sample size logic
+  let samplePool = CATALOG.general.sampleSizes;
+  if (mainType === "singleSubject"){
+    samplePool = CATALOG.general.sampleSizes.filter(x => [1,3].includes(x.n));
+  } else {
+    samplePool = CATALOG.general.sampleSizes.filter(x => x.n !== 1);
+  }
+  let sample = pick(rand, samplePool);
+
+  if (mainType === "quasi" && subtype === "סדרת זמן מתמשכת"){
+    // often time series on records => larger data
+    sample = weightedPick(rand, [
+      {v: CATALOG.general.sampleSizes.find(x=>x.n===80), w:1},
+      {v: CATALOG.general.sampleSizes.find(x=>x.n===120), w:2},
+      {v: CATALOG.general.sampleSizes.find(x=>x.n===200), w:3},
+      {v: CATALOG.general.sampleSizes.find(x=>x.n===350), w:3}
+    ]);
+  }
+  if (mainType === "experimental" && difficulty === "easy"){
+    sample = weightedPick(rand, [
+      {v: CATALOG.general.sampleSizes.find(x=>x.n===24), w:2},
+      {v: CATALOG.general.sampleSizes.find(x=>x.n===40), w:3},
+      {v: CATALOG.general.sampleSizes.find(x=>x.n===80), w:2}
+    ]);
+  }
+
+  // core design properties
+  let randomAssignment = pick(rand, typeDef.randomAssignment);
+  let manipulation = pick(rand, typeDef.manipulation);
+  let controlGroup = pick(rand, typeDef.controlGroup);
+  let repeatedMeasures = pick(rand, typeDef.repeatedMeasures);
+
+  // subtype-specific corrections
+  let cutoffCriterion = null;
+  if (mainType === "quasi" && subtype === "רגרסיה חסרת המשכיות"){
+    randomAssignment = "לא";
+    controlGroup = "כן";
+    repeatedMeasures = weightedPick(rand, [{v:"לפני/אחרי בלבד", w:2}, {v:"סדרת זמן מרובה", w:1}]);
+    cutoffCriterion = pick(rand, [
+      "הקצאה להתערבות לפי ציון סף במבחן כניסה",
+      "הקצאה לפי ציון cutoff לזכאות למלגה",
+      "הקצאה לפי cutoff של רמת סיכון"
+    ]);
+  }
+  if (mainType === "quasi" && subtype === "סדרת זמן מתמשכת"){
+    randomAssignment = "לא";
+    manipulation = pick(rand, ["כן","חלקית/אירוע טבעי"]);
+    repeatedMeasures = "סדרת זמן מרובה";
+    controlGroup = maybe(rand, difficulty === "hard" ? 0.55 : 0.35) ? "כן" : "לא";
+  }
+  if (mainType === "correlational"){
+    controlGroup = "לא רלוונטי";
+    randomAssignment = "לא";
+    manipulation = "לא";
+  }
+  if (mainType === "singleSubject"){
+    manipulation = "כן";
+    repeatedMeasures = "מדידות חוזרות מרובות";
+    if (["AB","ABA","ABAB"].includes(subtype)) {
+      sample = CATALOG.general.sampleSizes.find(x => x.n === 1);
+    } else {
+      sample = maybe(rand, 0.65)
+        ? CATALOG.general.sampleSizes.find(x => x.n === 1)
+        : { n: 3, label:"N=3 (single-subject across participants)", sizeBand:"tiny" };
+    }
+  }
+
+  // measurement/statistical components
+  let measureType = pick(rand, CATALOG.general.measureTypes);
+  let reliabilityInfo = pick(rand, CATALOG.general.reliabilityInfo);
+  let manipulationCheck = pick(rand, CATALOG.general.manipulationCheck);
+  let blinding = pick(rand, CATALOG.general.blinding);
+  let preregistration = pick(rand, CATALOG.general.preregistration);
+  let multTesting = pick(rand, CATALOG.general.multTesting);
+  let alphaCorrection = pick(rand, CATALOG.general.alphaCorrection);
+  let testFit = pick(rand, CATALOG.general.testFit);
+  let powerPlan = pick(rand, CATALOG.general.powerPlan);
+  let pHackingRisk = pick(rand, CATALOG.general.pHackingRisk);
+
+  // Make components more plausible by design
+  if (mainType === "correlational"){
+    manipulationCheck = "לא רלוונטי";
+    blinding = "לא רלוונטי";
+  }
+  if (mainType === "singleSubject"){
+    multTesting = pick(rand, ["נמוך","בינוני"]);
+    alphaCorrection = "לא רלוונטי";
+    preregistration = pick(rand, ["לא דווח","לא","כן"]);
+    blinding = pick(rand, ["לא רלוונטי","ללא עיוורון"]);
+  }
+  if (mainType === "experimental" && setting === "מעבדה"){
+    blinding = pick(rand, ["עיוורון חלקי","עיוורון כפול","ללא עיוורון"]);
+  }
+  if ((mainType === "quasi" || mainType === "singleSubject") && ["כיתה","שדה","קליניקה"].includes(setting) && measureType === "מדד התנהגותי"){
+    blinding = pick(rand, ["ללא עיוורון","עיוורון חלקי","לא רלוונטי"]);
+  }
+  if (multTesting === "נמוך"){
+    alphaCorrection = pick(rand, ["לא רלוונטי","לא"]);
+  } else if (multTesting === "גבוה"){
+    alphaCorrection = pick(rand, ["כן","לא"]);
+  }
+
+  // Difficulty controls amount of missingness/ambiguity
+  let missingInfoProfile = {
+    reliabilityReported: true,
+    testFitReported: true,
+    powerReported: true,
+    baselineStabilityReported: true
+  };
+  if (difficulty === "easy"){
+    if (maybe(rand, .15)) reliabilityInfo = "לא דווח";
+    if (maybe(rand, .15)) testFit = "לא דווח";
+    if (maybe(rand, .2)) powerPlan = "לא דווח";
+  } else if (difficulty === "medium"){
+    if (maybe(rand, .30)) reliabilityInfo = "לא דווח";
+    if (maybe(rand, .25)) testFit = "לא דווח";
+    if (maybe(rand, .35)) powerPlan = "לא דווח";
+  } else { // hard
+    if (maybe(rand, .45)) reliabilityInfo = "לא דווח";
+    if (maybe(rand, .45)) testFit = "לא דווח";
+    if (maybe(rand, .45)) powerPlan = "לא דווח";
+    if (maybe(rand, .40)) preregistration = "לא דווח";
+  }
+
+  // Single-subject specific
+  let baselineStability = "לא רלוונטי";
+  let reversalEthical = "לא רלוונטי";
+  let startTiming = "לא רלוונטי";
+  if (mainType === "singleSubject"){
+    baselineStability = pick(rand, ["יציב","לא יציב","לא דווח"]);
+    reversalEthical = pick(rand, ["כן","לא","לא רלוונטי"]);
+    startTiming = pick(rand, ["אקראי","קבוע/שיטתי","לא דווח"]);
+
+    if (subtype === "AB"){
+      reversalEthical = "לא רלוונטי";
+    }
+    if (subtype === "Multiple baseline"){
+      reversalEthical = pick(rand, ["לא","לא רלוונטי"]);
+    }
+  }
+
+  // Quasi-specific control details
+  let quasiControlKind = "לא רלוונטי";
+  if (mainType === "quasi"){
+    if (controlGroup === "כן"){
+      quasiControlKind = pick(rand, [
+        "קבוצת גיל אחרת שלא הושפעה מההתערבות",
+        "מדינה/בית ספר מקביל ללא ההתערבות",
+        "קבוצת ביקורת לא שקולה שנמדדה באותו זמן"
+      ]);
+    }
+  }
+
+  // confounds / procedural issues
+  const confoundRisk = pick(rand, ["נמוך","בינוני","גבוה"]);
+  const manipulationConsistency = manipulation === "לא" ? "לא רלוונטי" : pick(rand, ["גבוהה","בינונית","נמוכה"]);
+  const measureSpecificity = pick(rand, ["גבוהה","בינונית","נמוכה"]); // construct-related
+
+  return {
+    mainType, subtype, topic, population, setting, sample, randomAssignment, manipulation,
+    controlGroup, repeatedMeasures, cutoffCriterion, quasiControlKind,
+    measureType, reliabilityInfo, manipulationCheck, blinding, preregistration,
+    multTesting, alphaCorrection, testFit, powerPlan, pHackingRisk,
+    confoundRisk, manipulationConsistency, measureSpecificity,
+    baselineStability, reversalEthical, startTiming,
+    difficulty
+  };
+}
+
+function buildFallbackScenario(mainType, difficulty, seed){
+  if (mainType === "quasi"){
+    return {
+      mainType:"quasi",
+      subtype:"סדרת זמן מתמשכת",
+      topic:"השפעת רפורמה/חוק חדש על התנהגות אוכלוסייה",
+      population:"מבוגרים מהקהילה",
+      setting:"נתונים מנהליים",
+      sample:{n:200,label:"N=200",sizeBand:"large"},
+      randomAssignment:"לא",
+      manipulation:"חלקית/אירוע טבעי",
+      controlGroup:"כן",
+      repeatedMeasures:"סדרת זמן מרובה",
+      cutoffCriterion:null,
+      quasiControlKind:"מדינה/בית ספר מקביל ללא ההתערבות",
+      measureType:"מדד התנהגותי",
+      reliabilityInfo:"בינונית",
+      manipulationCheck:"לא רלוונטי",
+      blinding:"לא רלוונטי",
+      preregistration:"לא דווח",
+      multTesting:"בינוני",
+      alphaCorrection:"לא",
+      testFit:"לא דווח",
+      powerPlan:"לא דווח",
+      pHackingRisk:"חשד",
+      confoundRisk:"בינוני",
+      manipulationConsistency:"לא רלוונטי",
+      measureSpecificity:"בינונית",
+      baselineStability:"לא רלוונטי",
+      reversalEthical:"לא רלוונטי",
+      startTiming:"לא רלוונטי",
+      difficulty
+    };
+  }
+  // generic safe experimental fallback
+  return {
+    mainType:"experimental",
+    subtype:"ניסוי מעבדה מבוקר",
+    topic:"השפעת שינה מקוצרת על ביצועים קוגניטיביים",
+    population:"סטודנטים שנה א׳",
+    setting:"מעבדה",
+    sample:{n:80,label:"N=80",sizeBand:"medium"},
+    randomAssignment:"כן",
+    manipulation:"כן",
+    controlGroup:"כן",
+    repeatedMeasures:"אין",
+    cutoffCriterion:null,
+    quasiControlKind:"לא רלוונטי",
+    measureType:"מדד ביצועי",
+    reliabilityInfo:"טובה",
+    manipulationCheck:"כן",
+    blinding:"עיוורון חלקי",
+    preregistration:"כן",
+    multTesting:"נמוך",
+    alphaCorrection:"לא רלוונטי",
+    testFit:"כן",
+    powerPlan:"כן",
+    pHackingRisk:"אין אינדיקציה",
+    confoundRisk:"נמוך",
+    manipulationConsistency:"גבוהה",
+    measureSpecificity:"גבוהה",
+    baselineStability:"לא רלוונטי",
+    reversalEthical:"לא רלוונטי",
+    startTiming:"לא רלוונטי",
+    difficulty
+  };
+}
+
+// ---------- Shuffle ----------
+function shuffleWithRand(arr, rand){
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ---------- Narrative ----------
+function buildNarrative(s, difficulty){
+  let lines = [];
+  lines.push(`חוקרים בדקו את ${s.topic} בקרב ${s.population} במסגרת ${s.setting}.`);
+
+  // Design description
+  if (s.mainType === "experimental"){
+    lines.push(`מדובר ב-${TYPE_LABELS[s.mainType]} (${s.subtype}). הנבדקים הוקצו ${s.randomAssignment === "כן" ? "באופן אקראי" : "לא באקראי"} לתנאים.`);
+    lines.push(`בוצעה מניפולציה ניסויית (${s.manipulation})${s.controlGroup === "כן" ? " והייתה קבוצת ביקורת." : "."}`);
+  }
+  if (s.mainType === "quasi"){
+    lines.push(`מדובר ב-${TYPE_LABELS[s.mainType]} (${s.subtype}). לא בוצעה הקצאה אקראית לקבוצות.`);
+    if (s.subtype === "רגרסיה חסרת המשכיות" && s.cutoffCriterion){
+      lines.push(`ההקצאה להתערבות נקבעה לפי קריטריון סף: ${s.cutoffCriterion}.`);
+    }
+    if (s.subtype === "סדרת זמן מתמשכת"){
+      lines.push(`נאספו מדידות חוזרות לאורך זמן לפני ואחרי האירוע/ההתערבות (${s.repeatedMeasures}).`);
+    }
+    lines.push(s.controlGroup === "כן"
+      ? `נכללה גם ${s.quasiControlKind}.`
+      : `לא נכללה קבוצת ביקורת נוספת.`);
+  }
+  if (s.mainType === "correlational"){
+    lines.push(`מדובר ב-${TYPE_LABELS[s.mainType]} (${s.subtype}). החוקרים מדדו משתנים ובדקו קשרים ביניהם ללא מניפולציה ניסויית.`);
+    if (s.repeatedMeasures === "מדידות חוזרות מרובות"){
+      lines.push(`המדידות נאספו במספר נקודות זמן.`);
+    }
+  }
+  if (s.mainType === "singleSubject"){
+    lines.push(`מדובר ב-${TYPE_LABELS[s.mainType]} (${s.subtype}) עם ${s.sample.label}.`);
+    lines.push(`בוצעו ${s.repeatedMeasures}. יציבות ה-baseline: ${s.baselineStability}.`);
+    if (s.subtype !== "AB"){
+      lines.push(`ישימות/אתיקה של reversal: ${s.reversalEthical}.`);
+    }
+    lines.push(`תזמון תחילת ההתערבות: ${s.startTiming}.`);
+  }
+
+  // Sample / measurement
+  if (s.mainType !== "singleSubject"){
+    lines.push(`גודל המדגם הכולל היה ${s.sample.label}.`);
+  }
+  lines.push(`המשתנה התלוי נמדד באמצעות ${s.measureType}. מהימנות המדידה: ${s.reliabilityInfo}.`);
+  if (s.manipulation !== "לא"){
+    lines.push(`בדיקת מניפולציה: ${s.manipulationCheck}. עקביות המניפולציה בין נבדקים/סשנים: ${s.manipulationConsistency}.`);
+  }
+
+  // Stats / reporting
+  lines.push(`רישום מראש: ${s.preregistration}. ריבוי מבחנים: ${s.multTesting}. תיקון לריבוי השוואות: ${s.alphaCorrection}.`);
+  lines.push(`התאמת המבחן הסטטיסטי: ${s.testFit}. תכנון עוצמה/גודל מדגם: ${s.powerPlan}.`);
+  lines.push(`אינדיקציה להטיות בניתוח נתונים (p-hacking / דרגות חופש חוקר): ${s.pHackingRisk}.`);
+  lines.push(`סיכון למשתנים מתערבים/קונפאונדים: ${s.confoundRisk}. ספציפיות המדד למבנה התיאורטי: ${s.measureSpecificity}.`);
+
+  // Hide some info deliberately in harder modes (to create "אין מספיק מידע")
+  if (difficulty === "hard"){
+    const hideCandidates = [
+      "מהימנות המדידה", "רישום מראש", "התאמת המבחן הסטטיסטי", "תכנון עוצמה/גודל מדגם"
+    ];
+    const hideCount = 1 + Math.floor(Math.random() * 2); // intentionally non-seeded is okay for hiding text only
+    let hidden = 0;
+    lines = lines.map(line => {
+      if (hidden >= hideCount) return line;
+      for (const token of hideCandidates){
+        if (line.includes(token) && line.includes("לא דווח")) {
+          hidden++;
+          return line.replace(/:.*$/, ": לא נמסר בתיאור.");
+        }
+      }
+      return line;
+    });
+  }
+
+  return lines.join("\n");
+}
+
+// ---------- Scoring / Answer key ----------
+function deriveAnswerKey(s){
+  const explanations = {};
+  const validity = {
+    statistical: rateStatistical(s, explanations),
+    internal: rateInternal(s, explanations),
+    construct: rateConstruct(s, explanations),
+    external: rateExternal(s, explanations)
+  };
+
+  const typeAnswer = {
+    value: s.mainType,
+    label: TYPE_LABELS[s.mainType],
+    explanation: explainType(s)
+  };
+
+  return { typeAnswer, validity, explanations };
+}
+
+function explainType(s){
+  if (s.mainType === "experimental"){
+    return `יש מניפולציה והקצאה אקראית (${s.randomAssignment}), ולכן זה מסווג כניסוי.`;
+  }
+  if (s.mainType === "quasi"){
+    if (s.subtype === "סדרת זמן מתמשכת"){
+      return `אין הקצאה אקראית, ויש מדידות חוזרות לאורך זמן לפני/אחרי — מאפיין טיפוסי של דמוי-ניסוי מסוג סדרת זמן.`;
+    }
+    if (s.subtype === "רגרסיה חסרת המשכיות"){
+      return `ההקצאה נקבעת לפי cutoff ולא באקראי — מאפיין של רגרסיה חסרת המשכיות (דמוי-ניסוי).`;
+    }
+    return `יש השערה סיבתית/התערבות אך ללא הקצאה אקראית מלאה, ולכן זה דמוי-ניסוי.`;
+  }
+  if (s.mainType === "correlational"){
+    return `אין מניפולציה ניסויית ואין הקצאה אקראית; החוקרים בודקים קשר בין משתנים — מחקר מתאמי.`;
+  }
+  return `מדובר במדידות חוזרות על נבדק יחיד/מספר קטן מאוד בתצורת single-subject (${s.subtype}).`;
+}
+
+function rateStatistical(s, ex){
+  let score = 2; // baseline medium
+  let unknown = 0;
+  let reasons = [];
+
+  // Base by type/sample
+  if (s.mainType === "singleSubject"){
+    // statistical conclusion validity here is often less about classical NHST in these descriptions
+    if (s.testFit === "לא דווח") unknown += 1;
+    score = 1;
+    reasons.push("במערכי single-subject חלק מההסקה אינה נשענת רק על מבחנים סטטיסטיים קלאסיים.");
+  }
+
+  if (["tiny","very_small","small"].includes(s.sample.sizeBand) && s.mainType !== "singleSubject"){
+    score -= 1;
+    reasons.push(`גודל מדגם ${s.sample.label} עלול לפגוע בעוצמה סטטיסטית.`);
+  } else if (["large","very_large"].includes(s.sample.sizeBand)) {
+    score += 1;
+    reasons.push(`גודל מדגם ${s.sample.label} תומך יותר בעוצמה סטטיסטית.`);
+  }
+
+  if (s.multTesting === "גבוה"){
+    score -= 1;
+    reasons.push("ריבוי מבחנים מעלה חשש לניפוח אלפא.");
+    if (s.alphaCorrection === "כן"){
+      score += 1;
+      reasons.push("בוצע תיקון לריבוי השוואות שמקטין את הבעיה.");
+    } else if (s.alphaCorrection === "לא"){
+      score -= 1;
+      reasons.push("לא דווח על תיקון לריבוי השוואות.");
+    }
+  } else if (s.multTesting === "בינוני" && s.alphaCorrection === "לא") {
+    score -= 1;
+    reasons.push("יש ריבוי מבחנים בינוני ללא תיקון.");
+  }
+
+  if (s.preregistration === "כן"){
+    score += 1;
+    reasons.push("רישום מראש מפחית דרגות חופש חוקר.");
+  } else if (s.preregistration === "לא"){
+    reasons.push("ללא רישום מראש — יותר מקום להטיות ניתוח.");
+  } else {
+    unknown += 1;
+    reasons.push("לא ידוע אם היה רישום מראש.");
+  }
+
+  if (s.pHackingRisk === "חשד") {
+    score -= 1;
+    reasons.push("יש חשד להטיות בניתוח / p-hacking.");
+  }
+  if (s.pHackingRisk === "חשד חזק") {
+    score -= 2;
+    reasons.push("יש חשד חזק להטיות בניתוח / p-hacking.");
+  }
+
+  if (s.testFit === "כן") {
+    score += 1;
+    reasons.push("המבחן הסטטיסטי מדווח כמתאים.");
+  } else if (s.testFit === "לא") {
+    score -= 1;
+    reasons.push("שימוש במבחן סטטיסטי לא מתאים מחליש את ההסקה.");
+  } else {
+    unknown += 1;
+    reasons.push("לא ברור אם המבחן הסטטיסטי מתאים.");
+  }
+
+  if (s.powerPlan === "כן") {
+    score += 1;
+    reasons.push("יש תכנון עוצמה/גודל מדגם.");
+  } else if (s.powerPlan === "לא") {
+    score -= 1;
+    reasons.push("אין תכנון עוצמה/גודל מדגם מדווח.");
+  } else {
+    unknown += 1;
+    reasons.push("אין מספיק מידע על תכנון עוצמה.");
+  }
+
+  // if too much missing in this domain
+  if (unknown >= 3){
+    ex.statistical = `אין מספיק מידע לקבוע: ${reasons.join(" ")}`;
+    return "אין מספיק מידע";
+  }
+  const label = scoreToScale(score);
+  ex.statistical = `${label}: ${reasons.join(" ")}`;
+  return label;
+}
+
+function rateInternal(s, ex){
+  let score = 1; // default medium-low
+  let unknown = 0;
+  let reasons = [];
+
+  // Base by type
+  if (s.mainType === "experimental"){
+    score = 3;
+    reasons.push("ניסוי עם מניפולציה והקצאה אקראית מחזק תוקף פנימי.");
+  } else if (s.mainType === "quasi"){
+    score = 2;
+    reasons.push("דמוי-ניסוי מאפשר הסקה סיבתית זהירה אך חלש יותר מניסוי אקראי.");
+  } else if (s.mainType === "correlational"){
+    score = 0;
+    reasons.push("במחקר מתאמי אין מניפולציה והקצאה אקראית, ולכן התוקף הפנימי נמוך להסקה סיבתית.");
+  } else if (s.mainType === "singleSubject"){
+    score = 2;
+    reasons.push("Single-subject יכול לחזק הסקה פנימית אם יש דפוס חוזר ושליטה טובה במניפולציה.");
+  }
+
+  if (s.controlGroup === "כן"){
+    score += 1;
+    reasons.push("קבוצת ביקורת תורמת להפחתת הסברים חלופיים.");
+  } else if (s.controlGroup === "לא" && s.mainType !== "singleSubject") {
+    score -= 1;
+    reasons.push("אין קבוצת ביקורת — יותר איומים פנימיים אפשריים.");
+  }
+
+  if (s.mainType === "quasi" && s.subtype === "סדרת זמן מתמשכת"){
+    if (s.repeatedMeasures === "סדרת זמן מרובה"){
+      score += 1;
+      reasons.push("מדידות חוזרות מרובות עוזרות להתמודד עם חלק מהאיומים (למשל לזהות מגמות).");
+    }
+    if (s.controlGroup === "לא"){
+      score -= 1;
+      reasons.push("בסדרת זמן ללא קבוצת ביקורת נשארים איומי היסטוריה/מכשור אפשריים.");
+    } else {
+      score += 1;
+      reasons.push("הוספת קבוצת ביקורת בסדרת זמן מחזקת את הביטחון בהסבר הסיבתי.");
+    }
+  }
+
+  if (s.mainType === "quasi" && s.subtype === "רגרסיה חסרת המשכיות"){
+    score += 1;
+    reasons.push("RDD עשוי לחזק הסקה סיבתית מקומית סביב ה-cutoff אם מתוכנן היטב.");
+  }
+
+  if (s.confoundRisk === "גבוה"){
+    score -= 2;
+    reasons.push("סיכון גבוה למשתנים מתערבים/קונפאונדים מחליש תוקף פנימי.");
+  } else if (s.confoundRisk === "בינוני"){
+    score -= 1;
+    reasons.push("יש סיכון בינוני למשתנים מתערבים.");
+  } else {
+    score += 1;
+    reasons.push("סיכון נמוך יחסית למשתנים מתערבים.");
+  }
+
+  if (s.manipulationConsistency === "נמוכה"){
+    score -= 1;
+    reasons.push("עקביות מניפולציה נמוכה מחלישה שליטה ניסויית.");
+  } else if (s.manipulationConsistency === "גבוהה"){
+    score += 1;
+    reasons.push("עקביות מניפולציה גבוהה תומכת בשליטה טובה.");
+  }
+
+  if (s.mainType === "singleSubject"){
+    if (s.baselineStability === "יציב"){
+      score += 1;
+      reasons.push("Baseline יציב מחזק פירוש של שינוי בעקבות ההתערבות.");
+    } else if (s.baselineStability === "לא יציב"){
+      score -= 1;
+      reasons.push("Baseline לא יציב מקשה על ייחוס השינוי להתערבות.");
+    } else {
+      unknown += 1;
+      reasons.push("לא דווח האם ה-baseline יציב.");
+    }
+
+    if (s.startTiming === "אקראי"){
+      score += 1;
+      reasons.push("תזמון אקראי של התחלת טיפול מסייע להפחית איומי היסטוריה/בשילה.");
+    } else if (s.startTiming === "קבוע/שיטתי"){
+      score -= 1;
+      reasons.push("תזמון שיטתי עלול להקשות על פסילת הסברים חלופיים.");
+    } else {
+      unknown += 1;
+      reasons.push("אין מידע על תזמון התחלת ההתערבות.");
+    }
+
+    if (s.subtype === "AB"){
+      score -= 1;
+      reasons.push("מערך AB חלש יותר מ-ABA/ABAB/Multiple baseline לשלילת הסברים חלופיים.");
+    }
+    if (["ABA","ABAB","Multiple baseline"].includes(s.subtype)){
+      score += 1;
+      reasons.push(`${s.subtype} מספק שליטה טובה יותר מדפוס AB פשוט.`);
+    }
+  }
+
+  if (unknown >= 2 && s.mainType === "singleSubject"){
+    ex.internal = `אין מספיק מידע לקבוע בבטחה: ${reasons.join(" ")}`;
+    return "אין מספיק מידע";
+  }
+
+  const label = scoreToScale(score);
+  ex.internal = `${label}: ${reasons.join(" ")}`;
+  return label;
+}
+
+function rateConstruct(s, ex){
+  let score = 2;
+  let unknown = 0;
+  let reasons = [];
+
+  // measure specificity
+  if (s.measureSpecificity === "גבוהה"){
+    score += 1;
+    reasons.push("המדד מתואר כספציפי יחסית למבנה התיאורטי.");
+  } else if (s.measureSpecificity === "בינונית"){
+    reasons.push("ספציפיות המדד בינונית.");
+  } else {
+    score -= 1;
+    reasons.push("ספציפיות המדד נמוכה — ייתכן פער בין מדד למבנה תיאורטי.");
+  }
+
+  // measure type heuristics
+  if (s.measureType === "שילוב של כמה מדדים"){
+    score += 1;
+    reasons.push("שילוב כמה מדדים עשוי לשפר מיצוי/ייצוג של המבנה.");
+  } else if (s.measureType === "דיווח עצמי"){
+    reasons.push("דיווח עצמי יכול להיות תקף, אך עלול להיות מוגבל/מוטה בהתאם לשאלה.");
+  }
+
+  // reliability as upper-bound-ish practical cue (not identical)
+  if (s.reliabilityInfo === "טובה"){
+    score += 1;
+    reasons.push("מהימנות טובה תומכת במדידה איכותית יותר.");
+  } else if (s.reliabilityInfo === "בינונית"){
+    reasons.push("מהימנות בינונית — תמיכה חלקית.");
+  } else if (s.reliabilityInfo === "נמוכה"){
+    score -= 1;
+    reasons.push("מהימנות נמוכה מחלישה את איכות המדידה.");
+  } else {
+    unknown += 1;
+    reasons.push("לא דווחה מהימנות המדידה.");
+  }
+
+  if (s.manipulation !== "לא"){
+    if (s.manipulationCheck === "כן"){
+      score += 1;
+      reasons.push("יש בדיקת מניפולציה, מה שמחזק בדיקת הלימה בין התפעול למבנה.");
+    } else if (s.manipulationCheck === "לא"){
+      score -= 1;
+      reasons.push("אין בדיקת מניפולציה למרות שיש תפעול ניסויי.");
+    } else {
+      reasons.push("בדיקת מניפולציה לא רלוונטית/לא נמסרה.");
+    }
+  }
+
+  if (s.confoundRisk === "גבוה" && s.measureSpecificity !== "גבוהה"){
+    score -= 1;
+    reasons.push("יש חשש למשתנים חלופיים (קונפאונד) שפוגעים בפרשנות המבנה.");
+  }
+
+  if (unknown >= 2){
+    ex.construct = `אין מספיק מידע לקבוע: ${reasons.join(" ")}`;
+    return "אין מספיק מידע";
+  }
+
+  const label = scoreToScale(score);
+  ex.construct = `${label}: ${reasons.join(" ")}`;
+  return label;
+}
+
+function rateExternal(s, ex){
+  let score = 1;
+  let reasons = [];
+  let unknown = 0;
+
+  // setting realism
+  if (["שדה","כיתה","קליניקה","נתונים מנהליים"].includes(s.setting)){
+    score += 1;
+    reasons.push("סביבת מחקר מציאותית יחסית עשויה לתמוך בתוקף חיצוני.");
+  } else if (s.setting === "מעבדה"){
+    score -= 1;
+    reasons.push("מעבדה מאפשרת שליטה אך לעיתים מגבילה הכללה.");
+  }
+
+  // sample representativeness heuristic
+  if (s.population === "סטודנטים שנה א׳"){
+    score -= 1;
+    reasons.push("מדגם סטודנטים מצמצם לעיתים את ההכללה לאוכלוסיות אחרות.");
+  } else {
+    score += 0; // neutral
+  }
+
+  // sample size helps precision but not automatically external validity
+  if (s.sample.n >= 200){
+    reasons.push("מדגם גדול מסייע ליציבות אומדנים, אך לבדו לא מבטיח הכללה.");
+  }
+
+  // quasi often stronger ecological realism
+  if (s.mainType === "quasi"){
+    score += 1;
+    reasons.push("בדמוי-ניסוי (בפרט בשדה/נתונים מנהליים) יש לעיתים יתרון של רלוונטיות למציאות.");
+  }
+  if (s.mainType === "singleSubject"){
+    score -= 1;
+    reasons.push("Single-subject מספק עומק ושליטה, אך ההכללה לאוכלוסייה רחבה מוגבלת יחסית.");
+    if (s.subtype === "Multiple baseline" && s.sample.n === 3){
+      score += 1;
+      reasons.push("Multiple baseline across participants עשוי לשפר מעט הכללה לעומת נבדק יחיד.");
+    }
+  }
+
+  // missing detail can block confident judgment
+  if (s.population == null) unknown += 1;
+  if (s.setting == null) unknown += 1;
+  if (unknown >= 2){
+    ex.external = `אין מספיק מידע לקבוע: ${reasons.join(" ")}`;
+    return "אין מספיק מידע";
+  }
+
+  const label = scoreToScale(score);
+  ex.external = `${label}: ${reasons.join(" ")}`;
+  return label;
+}
+
+function scoreToScale(score){
+  if (score <= 0) return "נמוך";
+  if (score <= 3) return "בינוני";
+  return "גבוה";
+}
+
+// ---------- UI render ----------
+const els = {
+  difficulty: document.getElementById("difficulty"),
+  seedInput: document.getElementById("seedInput"),
+  lecturerMode: document.getElementById("lecturerMode"),
+  newBtn: document.getElementById("newBtn"),
+  swapBtn: document.getElementById("swapBtn"),
+  resetBtn: document.getElementById("resetBtn"),
+  checkBtn: document.getElementById("checkBtn"),
+  showAnswersBtn: document.getElementById("showAnswersBtn"),
+  scenarioText: document.getElementById("scenarioText"),
+  scenarioMeta: document.getElementById("scenarioMeta"),
+  typeOptions: document.getElementById("typeOptions"),
+  ratings: document.getElementById("ratings"),
+  feedback: document.getElementById("feedback"),
+  lecturerPanel: document.getElementById("lecturerPanel"),
+  componentsBox: document.getElementById("componentsBox"),
+  constraintsBox: document.getElementById("constraintsBox"),
+  answerKeyBox: document.getElementById("answerKeyBox"),
+  catalogBox: document.getElementById("catalogBox"),
+  exportScenarioBtn: document.getElementById("exportScenarioBtn"),
+  copyAnswersBtn: document.getElementById("copyAnswersBtn")
+};
+
+function renderScenario(s){
+  els.scenarioText.textContent = s.narrative;
+  els.scenarioMeta.innerHTML = "";
+
+  const pills = [
+    `רמה: ${difficultyLabel(s.difficulty)}`,
+    `Seed: ${s.seed}`,
+    `סוג אמיתי: ${TYPE_LABELS[s.mainType]} ${els.lecturerMode.checked ? "(מוצג למרצה בלבד)" : ""}`,
+    `תת-סוג: ${s.subtype}`
+  ];
+  pills.forEach(txt => {
+    const span = document.createElement("span");
+    span.className = "pill";
+    span.textContent = txt;
+    els.scenarioMeta.appendChild(span);
+  });
+
+  renderTypeOptions(s);
+  renderRatingInputs();
+  els.feedback.innerHTML = "";
+
+  renderLecturerPanel(s);
+}
+
+function difficultyLabel(v){
+  return v === "easy" ? "קל" : v === "medium" ? "בינוני" : "קשה";
+}
+
+function renderTypeOptions(s){
+  els.typeOptions.innerHTML = "";
+  s.typeQuestionOptions.forEach((opt, idx) => {
+    const id = `type_opt_${idx}`;
+    const div = document.createElement("div");
+    div.className = "opt";
+    div.innerHTML = `
+      <label for="${id}">
+        <input type="radio" name="researchType" id="${id}" value="${opt.value}">
+        <span>${opt.label}</span>
+      </label>
+    `;
+    els.typeOptions.appendChild(div);
+  });
+}
+
+function renderRatingInputs(){
+  els.ratings.innerHTML = "";
+  VALIDITY_KEYS.forEach(vk => {
+    const row = document.createElement("div");
+    row.className = "rating-row";
+    row.innerHTML = `
+      <div class="row-title">${vk.label}</div>
+      <div class="choices">
+        ${SCALE.map((label, i) => {
+          const id = `rate_${vk.key}_${i}`;
+          return `
+            <label for="${id}">
+              <input type="radio" id="${id}" name="rate_${vk.key}" value="${label}">
+              ${label}
+            </label>
+          `;
+        }).join("")}
+      </div>
+    `;
+    els.ratings.appendChild(row);
+  });
+}
+
+function renderLecturerPanel(s){
+  const show = els.lecturerMode.checked;
+  els.lecturerPanel.classList.toggle("show", show);
+
+  if (!show || !s) return;
+
+  const componentsView = {
+    mainType: s.mainType,
+    mainTypeLabel: TYPE_LABELS[s.mainType],
+    subtype: s.subtype,
+    topic: s.topic,
+    population: s.population,
+    setting: s.setting,
+    sample: s.sample,
+    design: {
+      randomAssignment: s.randomAssignment,
+      manipulation: s.manipulation,
+      controlGroup: s.controlGroup,
+      repeatedMeasures: s.repeatedMeasures,
+      cutoffCriterion: s.cutoffCriterion,
+      quasiControlKind: s.quasiControlKind
+    },
+    measurement: {
+      measureType: s.measureType,
+      reliabilityInfo: s.reliabilityInfo,
+      manipulationCheck: s.manipulationCheck,
+      blinding: s.blinding,
+      measureSpecificity: s.measureSpecificity
+    },
+    statistics: {
+      preregistration: s.preregistration,
+      multTesting: s.multTesting,
+      alphaCorrection: s.alphaCorrection,
+      testFit: s.testFit,
+      powerPlan: s.powerPlan,
+      pHackingRisk: s.pHackingRisk
+    },
+    threats: {
+      confoundRisk: s.confoundRisk,
+      manipulationConsistency: s.manipulationConsistency
+    },
+    singleSubjectExtras: {
+      baselineStability: s.baselineStability,
+      reversalEthical: s.reversalEthical,
+      startTiming: s.startTiming
+    }
+  };
+  els.componentsBox.textContent = JSON.stringify(componentsView, null, 2);
+
+  els.constraintsBox.textContent = s.constraintLog.join("\n");
+
+  const answerSummary = {
+    סוג_מחקר: {
+      נכון: s.answerKey.typeAnswer.label,
+      הסבר: s.answerKey.typeAnswer.explanation
+    },
+    דירוגי_תוקף: {
+      תוקף_מסקנה_סטטיסטית: s.answerKey.validity.statistical,
+      תוקף_פנימי: s.answerKey.validity.internal,
+      תוקף_מבנה: s.answerKey.validity.construct,
+      תוקף_חיצוני: s.answerKey.validity.external
+    },
+    הסברים: s.answerKey.explanations
+  };
+  els.answerKeyBox.textContent = JSON.stringify(answerSummary, null, 2);
+
+  // compact catalog display
+  const catalogPreview = {
+    types: Object.fromEntries(Object.entries(CATALOG.types).map(([k,v]) => [k, {
+      label: v.label, subtypes: v.subtypes
+    }])),
+    sampleSizes: CATALOG.general.sampleSizes.map(x => x.label),
+    measureTypes: CATALOG.general.measureTypes,
+    reliabilityInfo: CATALOG.general.reliabilityInfo,
+    preregistration: CATALOG.general.preregistration,
+    multTesting: CATALOG.general.multTesting,
+    alphaCorrection: CATALOG.general.alphaCorrection,
+    pHackingRisk: CATALOG.general.pHackingRisk,
+    hardConstraints: HARD_CONSTRAINTS.map(r => ({id:r.id, text:r.text}))
+  };
+  els.catalogBox.textContent = JSON.stringify(catalogPreview, null, 2);
+}
+
+// ---------- User actions ----------
+function getUserAnswers(){
+  const type = document.querySelector('input[name="researchType"]:checked')?.value || null;
+  const ratings = {};
+  for (const vk of VALIDITY_KEYS){
+    ratings[vk.key] = document.querySelector(`input[name="rate_${vk.key}"]:checked`)?.value || null;
+  }
+  return { type, ratings };
+}
+
+function resetAnswersUI(){
+  document.querySelectorAll('input[type="radio"]').forEach(inp => {
+    if (inp.name.startsWith("researchType") || inp.name.startsWith("rate_")) inp.checked = false;
+  });
+  els.feedback.innerHTML = "";
+}
+
+function checkAnswers(showAll = false){
+  if (!currentScenario) return;
+
+  const ua = getUserAnswers();
+  const key = currentScenario.answerKey;
+  const blocks = [];
+
+  // Type
+  if (showAll || ua.type){
+    const correct = ua.type === key.typeAnswer.value;
+    blocks.push({
+      title: "סוג המחקר",
+      correct,
+      user: ua.type ? TYPE_LABELS[ua.type] : "לא נבחרה תשובה",
+      expected: key.typeAnswer.label,
+      explanation: key.typeAnswer.explanation
+    });
+  } else {
+    blocks.push({
+      title: "סוג המחקר",
+      correct: false,
+      user: "לא נבחרה תשובה",
+      expected: key.typeAnswer.label,
+      explanation: "כדי לבדוק את שלב 1, בחרי אחת מהאפשרויות."
+    });
+  }
+
+  // Validities
+  for (const vk of VALIDITY_KEYS){
+    const userVal = ua.ratings[vk.key];
+    const expected = key.validity[vk.key];
+    const correct = userVal === expected;
+    if (showAll || userVal){
+      blocks.push({
+        title: vk.label,
+        correct,
+        user: userVal || "לא נבחרה תשובה",
+        expected,
+        explanation: key.explanations[vk.key]
+      });
+    } else {
+      blocks.push({
+        title: vk.label,
+        correct: false,
+        user: "לא נבחרה תשובה",
+        expected,
+        explanation: "כדי לבדוק, בחרי דירוג."
+      });
+    }
+  }
+
+  renderFeedback(blocks);
+}
+
+function renderFeedback(blocks){
+  els.feedback.innerHTML = "";
+  blocks.forEach(b => {
+    const div = document.createElement("div");
+    div.className = "fb-item";
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div><strong>${b.title}</strong></div>
+        <div class="${b.correct ? "ok" : "bad"}">${b.correct ? "נכון" : "לא מדויק"}</div>
+      </div>
+      <div class="muted" style="margin-top:4px;">התשובה שלך: ${b.user}</div>
+      <div class="muted">תשובה מומלצת: ${b.expected}</div>
+      <div style="margin-top:6px;">${b.explanation}</div>
+    `;
+    els.feedback.appendChild(div);
+  });
+}
+
+// ---------- Export / Copy ----------
+function exportCurrentScenario(){
+  if (!currentScenario) return;
+  const blob = new Blob([JSON.stringify(currentScenario, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `research-breaker-scenario-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+async function copyAnswerKey(){
+  if (!currentScenario) return;
+  const text = JSON.stringify({
+    type: currentScenario.answerKey.typeAnswer,
+    validity: currentScenario.answerKey.validity,
+    explanations: currentScenario.answerKey.explanations
+  }, null, 2);
+  try {
+    await navigator.clipboard.writeText(text);
+    alert("מפתח התשובות הועתק.");
+  } catch {
+    alert("לא הצלחתי להעתיק אוטומטית. אפשר להעתיק ידנית ממצב מרצה.");
+  }
+}
+
+// ---------- Event bindings ----------
+els.newBtn.addEventListener("click", () => {
+  currentScenario = generateScenario({
+    difficulty: els.difficulty.value,
+    seedText: els.seedInput.value
+  });
+  renderScenario(currentScenario);
+});
+
+els.swapBtn.addEventListener("click", () => {
+  // new random seed if none provided
+  const manualSeed = els.seedInput.value.trim();
+  const seedToUse = manualSeed ? manualSeed + "-" + Math.floor(Math.random()*100000) : "";
+  currentScenario = generateScenario({
+    difficulty: els.difficulty.value,
+    seedText: seedToUse
+  });
+  renderScenario(currentScenario);
+});
+
+els.resetBtn.addEventListener("click", resetAnswersUI);
+els.checkBtn.addEventListener("click", () => checkAnswers(false));
+els.showAnswersBtn.addEventListener("click", () => checkAnswers(true));
+els.lecturerMode.addEventListener("change", () => {
+  renderLecturerPanel(currentScenario);
+});
+els.exportScenarioBtn.addEventListener("click", exportCurrentScenario);
+els.copyAnswersBtn.addEventListener("click", copyAnswerKey);
+
+// ---------- Boot ----------
+(function init(){
+  // preload UI
+  renderRatingInputs();
+  els.typeOptions.innerHTML = `<div class="note">טרם נוצר תרחיש.</div>`;
+})();
+</script>
+</body>
+</html>
